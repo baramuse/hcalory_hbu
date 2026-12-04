@@ -36,6 +36,12 @@ def test_info_request_matches_capture():
     assert p.info_request() == h("000200010001000e04000009000000000000000000 0d".replace(" ", ""))
 
 
+def test_plateau_press_matches_capture():
+    assert p.plateau_press() == h(
+        "00 02 00 01 00 01 00 0e 04 00 00 09 00 00 00 00 00 00 00 00 09 16".replace(" ", "")
+    )
+
+
 STATUS_C = h(
     "00 01 00 01 00 01 00 23 03 00 00 1e ff ff 01 f4 00 00 00 00 00 00 00 02 01 0e"
     " 00 00 b4 00 00 be 00 00 00 00 00 00 00 00 00 00 97"

@@ -2,7 +2,7 @@
 
 Local Bluetooth integration for the Hcalory **HBU-3** diesel heater (firmware `AHCC0513`), built from a reverse-engineered protocol. No cloud, no ESP32: it uses Home Assistant's own Bluetooth (local adapter or ESPHome Bluetooth proxies with active connections).
 
-**Status: read-only (v0.1.0).** Heating on/off, setpoint and mode will come once those commands are captured on an installed heater.
+**Status (v0.2.0):** monitoring + High plateau control. Heating on/off, setpoint and mode will come once those commands are captured on an installed heater.
 
 ## Entities
 | Entity | Notes |
@@ -13,7 +13,8 @@ Local Bluetooth integration for the Hcalory **HBU-3** diesel heater (firmware `A
 | Fault | `OK`, or e.g. `E041 Fuel pump open circuit` |
 | Problem | on when a fault code is present |
 | Connected | diagnostic, BLE link state |
-| High plateau level | diagnostic |
+| High plateau (select) | Off / 1–5. The heater only has a "next level" command, so the integration taps until the status shows the chosen level, and stops back at the starting level if a level does not exist |
+| High plateau next level (button) | One tap, same as the app |
 | Firmware | diagnostic |
 | Raw status frame | diagnostic, disabled by default (for decoding new fields) |
 

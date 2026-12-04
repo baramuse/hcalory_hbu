@@ -27,7 +27,7 @@ Advertised name: `Heater` + 4 digits. Advertisement: 16-bit service list (incomp
 | 0A 05 | `… 0a 05 00 00 05 HH MM SS WD 02 CK` | Time sync (local time; WD assumed ISO weekday). Reply `03 … 0a 05 …` echo |
 | 0A 0A | `… 0a 0a 00 00 05 HH MM SS WD 00 CK` | Poll + clock, every ~3 s (keep-alive) |
 | 0E 04 / 09 / 00 | `… 0e 04 00 00 09 00×9 0d` | Query device info → reply `03 … 0e 08 00 00 09 00 "AHCC0513" e9` |
-| 0E 04 / 09 / arg 09 | `… 0e 04 00 00 09 00×8 09 16` | Sent on each "High Plateau" press |
+| 0E 04 / 09 / arg 09 | `… 0e 04 00 00 09 00×8 09 16` | "High Plateau" tap: no target value, each tap moves to the next altitude level (captured 2→3→4→5→0) |
 | 07 0B | `… 07 0b 00 00 02 02 00 0f` | Unknown query, sent by the app at connect |
 | 06 08 | `… 06 08 00 00 01 00 09` | Unknown query, sent by the app at connect |
 

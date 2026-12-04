@@ -64,13 +64,6 @@ SENSORS: tuple[HcalorySensorDescription, ...] = (
         ),
     ),
     HcalorySensorDescription(
-        key="plateau_level",
-        name="High plateau level",
-        icon="mdi:image-filter-hdr",
-        entity_category=EntityCategory.DIAGNOSTIC,
-        value=lambda s: s.plateau_level,
-    ),
-    HcalorySensorDescription(
         key="raw_status",
         name="Raw status frame",
         entity_category=EntityCategory.DIAGNOSTIC,

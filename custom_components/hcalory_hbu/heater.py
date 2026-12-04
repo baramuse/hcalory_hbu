@@ -22,12 +22,21 @@ from . import protocol
 from .const import (
     CHAR_UUID,
     FORCE_PUSH_EVERY,
+    PLATEAU_MAX_TAPS,
     POLL_INTERVAL,
     RECONNECT_MAX,
     RECONNECT_MIN,
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+class HcaloryNotConnected(Exception):
+    """No live BLE link to the heater."""
+
+
+class HcaloryCommandError(Exception):
+    """The heater did not react to a command as expected."""
 
 
 class HcaloryHeater:
@@ -53,6 +62,9 @@ class HcaloryHeater:
         self._stop = asyncio.Event()
         self._last_pushed: tuple | None = None
         self._last_push_time = 0.0
+        self._write_lock = asyncio.Lock()
+        self._status_event = asyncio.Event()
+        self.status: protocol.HeaterStatus | None = None
         self.firmware: str | None = None
         self.connected = False
 
@@ -63,7 +75,12 @@ class HcaloryHeater:
             try:
                 await self._session()
                 backoff = RECONNECT_MIN
-            except (BleakError, TimeoutError, asyncio.TimeoutError) as err:
+            except (
+                BleakError,
+                HcaloryNotConnected,
+                TimeoutError,
+                asyncio.TimeoutError,
+            ) as err:
                 _LOGGER.debug("%s: connection error: %s", self.name, err)
             except Exception:  # noqa: BLE001 - keep the loop alive
                 _LOGGER.exception("%s: unexpected error", self.name)
@@ -118,8 +135,52 @@ class HcaloryHeater:
         _LOGGER.debug("%s: session ended", self.name)
 
     async def _write(self, frame: bytes) -> None:
-        assert self._client is not None
-        await self._client.write_gatt_char(CHAR_UUID, frame, response=False)
+        if self._client is None or not self.connected:
+            raise HcaloryNotConnected(f"{self.name} is not connected")
+        async with self._write_lock:
+            await self._client.write_gatt_char(CHAR_UUID, frame, response=False)
+
+    async def _next_status(self, timeout: float) -> protocol.HeaterStatus | None:
+        self._status_event.clear()
+        try:
+            await asyncio.wait_for(self._status_event.wait(), timeout)
+        except asyncio.TimeoutError:
+            return None
+        return self.status
+
+    async def press_plateau(self) -> None:
+        """One tap on "High Plateau" (moves to the next altitude level)."""
+        await self._write(protocol.plateau_press())
+
+    async def set_plateau_level(self, target: int) -> None:
+        """Tap until the heater reports `target`, checking the status after
+        each tap. If the heater comes back to its starting level without
+        passing `target`, that level does not exist: stop there, unchanged."""
+        if self.status is None:
+            raise HcaloryNotConnected(f"{self.name} has not reported its status yet")
+        start = self.status.plateau_level
+        for tap in range(PLATEAU_MAX_TAPS):
+            if tap and self.status.plateau_level == start:
+                raise HcaloryCommandError(
+                    f"{self.name} has no plateau level {target}"
+                )
+            if self.status.plateau_level == target:
+                return
+            before = self.status.plateau_level
+            await self.press_plateau()
+            # The heater reports ~1/s; wait for a status that shows the change.
+            for _ in range(5):
+                status = await self._next_status(2.0)
+                if status is not None and status.plateau_level != before:
+                    break
+            else:
+                raise HcaloryCommandError(
+                    f"{self.name} did not change plateau level after a tap"
+                )
+        if self.status.plateau_level != target:
+            raise HcaloryCommandError(
+                f"{self.name} never reached plateau level {target}"
+            )
 
     async def _disconnect(self) -> None:
         client, self._client = self._client, None
@@ -131,11 +192,14 @@ class HcaloryHeater:
                 pass
         if was_connected:
             self._last_pushed = None
+            self.status = None
             self._on_status(None)
 
     def _handle_notify(self, _char: BleakGATTCharacteristic, data: bytearray) -> None:
         for frame in protocol.split_frames(bytes(data)):
             if (status := protocol.parse_status(frame)) is not None:
+                self.status = status
+                self._status_event.set()
                 self._maybe_push(status)
             elif (fw := protocol.parse_info(frame)) is not None:
                 self.firmware = fw

@@ -66,6 +66,15 @@ def info_request() -> bytes:
     return build_frame(CMD_INFO, bytes.fromhex("000009") + bytes(9))
 
 
+def plateau_press() -> bytes:
+    """Same frame the app sends for each "High Plateau" tap.
+
+    It carries no target value: each tap moves the heater to the next altitude
+    level (captured: 2 -> 3 -> 4 -> 5 -> 0).
+    """
+    return build_frame(CMD_INFO, bytes.fromhex("000009") + bytes(8) + b"\x09")
+
+
 def split_frames(data: bytes) -> list[bytes]:
     """Split one notification into frames (a notification can hold several).
 
