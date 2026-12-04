@@ -1,0 +1,14 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "confirm": { "description": "Set up the Hcalory heater {name}? Home Assistant will keep a Bluetooth connection open to it, so the Hcalory phone app will not be able to connect at the same time." },
+      "user": { "data": { "address": "Heater" } }
+    },
+    "abort": {
+      "already_configured": "This heater is already configured.",
+      "no_devices_found": "No Hcalory heater found. Make sure it is powered and that the Hcalory app is not connected to it.",
+      "not_supported": "This device is not a supported Hcalory heater."
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "Hcalory HBU diesel heater (BLE)",
+  "homeassistant": "2025.1.0",
+  "render_readme": true
+}
